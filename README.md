@@ -4,13 +4,14 @@ A lightweight web-based security auditing tool built with Python and Flask to in
 
 ## Features
 - **Port Scanning:** Checks common open ports on a target domain or IP address.
-- **Security Headers 
+- **Security Headers:** 
 - **PDF Report Generation:** Exports scan results into a clean, downloadable PDF security report.
 - **Web Interface:** Simple and responsive frontend built with HTML/CSS.
 
 ## Tech Stack
 - **Backend:** Python, Flask
 - **Frontend:** HTML5, CSS3
+- **Libraries:** Requests, FPDF2, DNSPython, Pillow
 
 ## Installation & Setup
 1. **Clone the repository:**
