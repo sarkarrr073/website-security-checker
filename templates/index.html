@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Website Security Checker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; }
+    .box { max-width: 880px; margin: auto; background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 16px; }
+    input { width: 62%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    button { padding: 10px 14px; border: 0; border-radius: 6px; background: #0284c7; color: #fff; font-weight: bold; cursor: pointer; margin-left: 6px; }
+    .pdf { background: #16a34a; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: left; }
+    #dns { white-space: pre-line; }
+    #m { color: #38bdf8; margin-top: 10px; font-weight: bold; }
+    .open { color: #4ade80; font-weight: bold; }
+    .closed { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Website Security Checker</h2>
+    <input id="u" placeholder="Enter domain e.g. google.com" value="google.com" />
+    <button onclick="scan()">Scan Website</button>
+    <button class="pdf" onclick="dl()">Download PDF</button>
+    <p id="m"></p>
+  </div>
+
+  <div id="r" class="box" style="display:none">
+    <h3 id="t"></h3>
+    <p id="s"></p>
+    <p id="ssl"></p>
+    <p id="dns"></p>
+
+    <h4>Common Ports</h4>
+    <table>
+      <thead><tr><th>Port</th><th>Service</th><th>Status</th></tr></thead>
+      <tbody id="pb"></tbody>
+    </table>
+
+    <h4>Security Headers</h4>
+    <table>
+      <thead><tr><th>Header</th><th>Value</th></tr></thead>
+      <tbody id="hb"></tbody>
+    </table>
+
+    <h4>Recommendations</h4>
+    <ul id="rl"></ul>
+  </div>
+
+  <script>
+    async function scan() {
+      const url = document.getElementById("u").value.trim() || "google.com";
+      const msg = document.getElementById("m");
+      msg.textContent = "Scanning...";
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const d = await res.json();
+        if (!res.ok) { msg.textContent = d.error || "Scan failed."; return; }
+        msg.textContent = "Scan complete.";
+
+        document.getElementById("r").style.display = "block";
+        document.getElementById("t").textContent = d.target_url + " (" + d.hostname + ")";
+        document.getElementById("s").textContent = "Score: " + d.score + "/100 (Grade " + d.grade + ") | Status: " + d.status_code + " | Server: " + d.server;
+        document.getElementById("ssl").textContent = "SSL Valid: " + d.ssl.valid + " | Issuer: " + d.ssl.issuer + " | Expires: " + d.ssl.expires_on;
+        document.getElementById("dns").textContent = Object.entries(d.dns).map(([k, v]) => k + ": " + (v.length ? v.join(", ") : "None")).join("\n");
+
+        const pb = document.getElementById("pb");
+        pb.innerHTML = "";
+        (d.ports || []).forEach(p => {
+          const cls = p.status === "Open" ? "open" : "closed";
+          pb.innerHTML += "<tr><td>" + p.port + "</td><td>" + p.service + "</td><td class='" + cls + "'>" + p.status + "</td></tr>";
+        });
+
+        const hb = document.getElementById("hb");
+        hb.innerHTML = "";
+        for (const [k, v] of Object.entries(d.headers)) {
+          hb.innerHTML += "<tr><td>" + k + "</td><td>" + v + "</td></tr>";
+        }
+
+        const rl = document.getElementById("rl");
+        rl.innerHTML = "";
+        (d.recommendations.length ? d.recommendations : ["Good baseline."]).forEach(x => {
+          rl.innerHTML += "<li>" + x + "</li>";
+        });
+      } catch (err) {
+        msg.textContent = "Scan error: " + err.message;
+      }
+    }
+
+    function dl() {
+      const url = document.getElementById("u").value.trim() || "google.com";
+      document.getElementById("m").textContent = "Downloading PDF...";
+      window.location.href = "/api/report/pdf?url=" + encodeURIComponent(url);
+    }
+  </script>
+</body>
+</html>
