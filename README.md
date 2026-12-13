@@ -32,7 +32,7 @@ A lightweight web-based security auditing tool built with Python and Flask to in
    ```bash
    python app.py
    ```
-5. Open your browser and visit `http://127.0.0.1:5000`.
+5. Open your browser and visit `http://127.0.0.1:5000`
 
 ## Disclaimer
 This tool is intended for **educational and authorized security testing purposes only**. Do not scan targets without explicit permission.
